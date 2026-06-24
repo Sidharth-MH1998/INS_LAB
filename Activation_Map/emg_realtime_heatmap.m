@@ -2,24 +2,50 @@
 % Select one PRE and one POST MAT file for the same participant.
 % Each file must contain EMG_VL and EMG_VM as 13 x 5 cell arrays.
 
-%% Phase 1: Prepare the MATLAB session
+%% Prepare the MATLAB session
 clearvars;
 close all;
 clc;
 
+%% USER SETTINGS
+saveResults = false;        % true = save processed heat-map data
+continuousPlayback = true; % true = repeat until the figure is closed
 fs = 2048;
-windowSeconds = 0.5;
-playbackSpeed = 1;
+windowSeconds = 0.5;        % RMS window duration in seconds
+playbackSpeed = 5;          % 1 = real time, 2 = twice as fast
+badChannelsVM = [64];         % VM channels (1-64) to exclude, e.g. [12 54]
+badChannelsVL = [19 7 8];         % VL channels (1-64) to exclude, e.g. [8 21]
+
+%% Validate user settings
+if ~islogical(saveResults) || ~isscalar(saveResults)
+    error('saveResults must be true or false.');
+end
+if ~islogical(continuousPlayback) || ~isscalar(continuousPlayback)
+    error('continuousPlayback must be true or false.');
+end
+if ~isnumeric(fs) || ~isscalar(fs) || ~isfinite(fs) || fs <= 0
+    error('fs must be one positive finite number.');
+end
+if ~isnumeric(windowSeconds) || ~isscalar(windowSeconds) || ...
+        ~isfinite(windowSeconds) || windowSeconds <= 0
+    error('windowSeconds must be one positive finite number.');
+end
+if ~isnumeric(playbackSpeed) || ~isscalar(playbackSpeed) || ...
+        ~isfinite(playbackSpeed) || playbackSpeed <= 0
+    error('playbackSpeed must be one positive finite number.');
+end
+validateBadChannels(badChannelsVM, 'badChannelsVM');
+validateBadChannels(badChannelsVL, 'badChannelsVL');
 
 %% Phase 2: Select and load PRE and POST files
-[preFile, prePath] = uigetfile('*.mat', 'Select PRE participant MAT file');
+[preFile, prePath] = uigetfile('*prefatigue.mat', 'Select PRE participant MAT file');
 
 if isequal(preFile, 0)
     disp('No PRE file selected.');
     return;
 end
 
-[postFile, postPath] = uigetfile('*.mat', 'Select POST participant MAT file');
+[postFile, postPath] = uigetfile('*postfatigue.mat', 'Select POST participant MAT file');
 
 if isequal(postFile, 0)
     disp('No POST file selected.');
@@ -48,16 +74,16 @@ end
 
 %% Phase 3: Preprocess EMG and calculate RMS heat maps
 scriptDir = fileparts(mfilename('fullpath'));
-addpath(fullfile(scriptDir, 'data'));
+addpath(fullfile(scriptDir, '..', 'myfuncs'));
 
 [RMS_heatmap_VL_PRE, RMS_VL_PRE, EMG_VL_PRE_preprocessed] = ...
-    createRMSHeatmap(preData.EMG_VL, preFs, windowSeconds);
+    createRMSHeatmap(preData.EMG_VL, preFs, windowSeconds, badChannelsVL);
 [RMS_heatmap_VL_POST, RMS_VL_POST, EMG_VL_POST_preprocessed] = ...
-    createRMSHeatmap(postData.EMG_VL, postFs, windowSeconds);
+    createRMSHeatmap(postData.EMG_VL, postFs, windowSeconds, badChannelsVL);
 [RMS_heatmap_VM_PRE, RMS_VM_PRE, EMG_VM_PRE_preprocessed] = ...
-    createRMSHeatmap(preData.EMG_VM, preFs, windowSeconds);
+    createRMSHeatmap(preData.EMG_VM, preFs, windowSeconds, badChannelsVM);
 [RMS_heatmap_VM_POST, RMS_VM_POST, EMG_VM_POST_preprocessed] = ...
-    createRMSHeatmap(postData.EMG_VM, postFs, windowSeconds);
+    createRMSHeatmap(postData.EMG_VM, postFs, windowSeconds, badChannelsVM);
 
 maxWindows = max([ ...
     size(RMS_heatmap_VL_PRE, 3), size(RMS_heatmap_VL_POST, 3), ...
@@ -80,16 +106,22 @@ end
 [~, preName] = fileparts(preFile);
 outputFile = fullfile(prePath, [preName '_PRE_POST_EMG_heatmaps.mat']);
 
-save(outputFile, ...
-    'RMS_heatmap_VL_PRE', 'RMS_heatmap_VL_POST', ...
-    'RMS_heatmap_VM_PRE', 'RMS_heatmap_VM_POST', ...
-    'RMS_VL_PRE', 'RMS_VL_POST', 'RMS_VM_PRE', 'RMS_VM_POST', ...
-    'EMG_VL_PRE_preprocessed', 'EMG_VL_POST_preprocessed', ...
-    'EMG_VM_PRE_preprocessed', 'EMG_VM_POST_preprocessed', ...
-    'heatmapTime', 'preFs', 'postFs', 'windowSeconds', '-v7.3');
+if saveResults
+    save(outputFile, ...
+        'RMS_heatmap_VL_PRE', 'RMS_heatmap_VL_POST', ...
+        'RMS_heatmap_VM_PRE', 'RMS_heatmap_VM_POST', ...
+        'RMS_VL_PRE', 'RMS_VL_POST', 'RMS_VM_PRE', 'RMS_VM_POST', ...
+        'EMG_VL_PRE_preprocessed', 'EMG_VL_POST_preprocessed', ...
+        'EMG_VM_PRE_preprocessed', 'EMG_VM_POST_preprocessed', ...
+        'heatmapTime', 'preFs', 'postFs', 'windowSeconds', ...
+        'badChannelsVM', 'badChannelsVL', '-v7.3');
+    fprintf('Saved processed heat-map data to:\n%s\n', outputFile);
+else
+    disp('Heat-map data were not saved because saveResults is false.');
+end
 
 %% Phase 5: Animate PRE and POST heat maps together
-figure('Color', 'w', 'Position', [50 50 1200 900]);
+figureHandle = figure('Color', 'w', 'Position', [50 50 1200 900]);
 layout = tiledlayout(2, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 vlPreAxes = nexttile(layout);
@@ -114,21 +146,30 @@ colorbar(vlPostAxes);
 colorbar(vmPreAxes);
 colorbar(vmPostAxes);
 
-for windowIdx = 1:maxWindows
-    updateHeatmap(vlPreImage, RMS_heatmap_VL_PRE(:, :, windowIdx));
-    updateHeatmap(vlPostImage, RMS_heatmap_VL_POST(:, :, windowIdx));
-    updateHeatmap(vmPreImage, RMS_heatmap_VM_PRE(:, :, windowIdx));
-    updateHeatmap(vmPostImage, RMS_heatmap_VM_POST(:, :, windowIdx));
+keepPlaying = true;
+while keepPlaying && isgraphics(figureHandle)
+    for windowIdx = 1:maxWindows
+        if ~isgraphics(figureHandle)
+            break;
+        end
 
-    timeLabel = sprintf('%.1f-%.1f s', ...
-        heatmapTime(windowIdx), heatmapTime(windowIdx) + windowSeconds);
-    title(vlPreAxes, ['VL PRE, ' timeLabel]);
-    title(vlPostAxes, ['VL POST, ' timeLabel]);
-    title(vmPreAxes, ['VM PRE, ' timeLabel]);
-    title(vmPostAxes, ['VM POST, ' timeLabel]);
+        updateHeatmap(vlPreImage, RMS_heatmap_VL_PRE(:, :, windowIdx));
+        updateHeatmap(vlPostImage, RMS_heatmap_VL_POST(:, :, windowIdx));
+        updateHeatmap(vmPreImage, RMS_heatmap_VM_PRE(:, :, windowIdx));
+        updateHeatmap(vmPostImage, RMS_heatmap_VM_POST(:, :, windowIdx));
 
-    drawnow;
-    pause(windowSeconds / playbackSpeed);
+        timeLabel = sprintf('%.1f-%.1f s', ...
+            heatmapTime(windowIdx), heatmapTime(windowIdx) + windowSeconds);
+        title(vlPreAxes, ['VL PRE, ' timeLabel]);
+        title(vlPostAxes, ['VL POST, ' timeLabel]);
+        title(vmPreAxes, ['VM PRE, ' timeLabel]);
+        title(vmPostAxes, ['VM POST, ' timeLabel]);
+
+        drawnow;
+        pause(windowSeconds / playbackSpeed);
+    end
+
+    keepPlaying = continuousPlayback;
 end
 
 %% Helper 1: Validate required EMG arrays
@@ -148,10 +189,29 @@ function validateInputData(data, inputFile)
     end
 end
 
-%% Helper 2: Create a time-varying RMS heat map
+%% Helper 2: Validate bad-channel numbers
+function validateBadChannels(badChannels, variableName)
+    if ~isnumeric(badChannels) || ...
+            (~isempty(badChannels) && ~isvector(badChannels)) || ...
+            any(~isfinite(badChannels(:))) || ...
+            any(badChannels(:) ~= round(badChannels(:))) || ...
+            any(badChannels(:) < 1 | badChannels(:) > 64)
+        error('%s must contain integer channel numbers from 1 to 64.', ...
+            variableName);
+    end
+end
+
+function gridPositions = channelNumbersToGrid(channelNumbers)
+    linearIndices = channelNumbers(:) + 1;
+    [gridRows, gridColumns] = ind2sub([13, 5], linearIndices);
+    gridPositions = [gridRows, gridColumns];
+end
+
+%% Helper 3: Create a time-varying RMS heat map
 function [rmsHeatmap, rmsCells, preprocessedCells] = ...
-        createRMSHeatmap(emgArray, fs, windowSeconds)
+        createRMSHeatmap(emgArray, fs, windowSeconds, badChannels)
     windowSamples = round(fs * windowSeconds);
+    badGridPositions = channelNumbersToGrid(badChannels);
     rmsCells = cell(size(emgArray));
     preprocessedCells = cell(size(emgArray));
     maxWindows = 0;
@@ -159,6 +219,9 @@ function [rmsHeatmap, rmsCells, preprocessedCells] = ...
     for rowIdx = 1:size(emgArray, 1)
         for colIdx = 1:size(emgArray, 2)
             if rowIdx == 1 && colIdx == 1
+                continue;
+            end
+            if ismember([rowIdx, colIdx], badGridPositions, 'rows')
                 continue;
             end
 
@@ -205,7 +268,7 @@ function [rmsHeatmap, rmsCells, preprocessedCells] = ...
     end
 end
 
-%% Helper 3: Format one heat-map panel
+%% Helper 4: Format one heat-map panel
 function configureHeatmapAxes(axesHandle, imageHandle, muscleName)
     set(imageHandle, 'AlphaData', ~isnan(imageHandle.CData));
     axis(axesHandle, 'equal', 'tight');
@@ -215,7 +278,7 @@ function configureHeatmapAxes(axesHandle, imageHandle, muscleName)
     title(axesHandle, [muscleName ' RMS activity']);
 end
 
-%% Helper 4: Update one heat-map frame
+%% Helper 5: Update one heat-map frame
 function updateHeatmap(imageHandle, frame)
     set(imageHandle, 'CData', frame, 'AlphaData', ~isnan(frame));
 end

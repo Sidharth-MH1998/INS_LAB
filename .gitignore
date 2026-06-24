@@ -1,0 +1,9 @@
+# Generated MATLAB data
+
+
+# MATLAB editor autosaves
+*.asv
+*.m~
+
+#unwanted folders
+figures/

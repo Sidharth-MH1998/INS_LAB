@@ -20,12 +20,7 @@ data = load(inputFile);
 
 validateEMGArray(data, 'EMG_VL', inputFile);
 validateEMGArray(data, 'EMG_VM', inputFile);
-
-if isfield(data, 'fsamp')
-    fs = data.fsamp;
-else
-    fs = 2048;
-end
+fs = data.fsamp;
 
 %% Phase 3: Plot VL and VM side by side
 figure('Color', 'w', 'Position', [50 50 1500 850]);
