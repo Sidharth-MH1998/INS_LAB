@@ -9,7 +9,7 @@
 
 %% USER SETTING: choose the threshold analysis
 
-analyzeRecruitment = true; % true = recruitment, false = derecruitment
+analyzeRecruitment = false; % true = recruitment, false = derecruitment
 
 %% USER SETTING: choose whether to save the result MAT file
 

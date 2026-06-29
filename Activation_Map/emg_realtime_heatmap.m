@@ -9,16 +9,20 @@ clc;
 
 %% USER SETTINGS
 saveResults = false;        % true = save processed heat-map data
+saveGif = true;             % true = save the animated heat map as a GIF
 continuousPlayback = true; % true = repeat until the figure is closed
 fs = 2048;
 windowSeconds = 0.5;        % RMS window duration in seconds
-playbackSpeed = 5;          % 1 = real time, 2 = twice as fast
+playbackSpeed = 10;          % 1 = real time, 2 = twice as fast
 badChannelsVM = [64];         % VM channels (1-64) to exclude, e.g. [12 54]
 badChannelsVL = [19 7 8];         % VL channels (1-64) to exclude, e.g. [8 21]
 
 %% Validate user settings
 if ~islogical(saveResults) || ~isscalar(saveResults)
     error('saveResults must be true or false.');
+end
+if ~islogical(saveGif) || ~isscalar(saveGif)
+    error('saveGif must be true or false.');
 end
 if ~islogical(continuousPlayback) || ~isscalar(continuousPlayback)
     error('continuousPlayback must be true or false.');
@@ -105,6 +109,7 @@ end
 %% Phase 4: Save processed heat-map data
 [~, preName] = fileparts(preFile);
 outputFile = fullfile(prePath, [preName '_PRE_POST_EMG_heatmaps.mat']);
+gifFile = fullfile(prePath, [preName '_PRE_POST_EMG_heatmaps.gif']);
 
 if saveResults
     save(outputFile, ...
@@ -118,6 +123,13 @@ if saveResults
     fprintf('Saved processed heat-map data to:\n%s\n', outputFile);
 else
     disp('Heat-map data were not saved because saveResults is false.');
+end
+
+if saveGif
+    if exist(gifFile, 'file')
+        delete(gifFile);
+    end
+    fprintf('Saving animated GIF to:\n%s\n', gifFile);
 end
 
 %% Phase 5: Animate PRE and POST heat maps together
@@ -166,10 +178,28 @@ while keepPlaying && isgraphics(figureHandle)
         title(vmPostAxes, ['VM POST, ' timeLabel]);
 
         drawnow;
+
+        if saveGif
+            capturedFrame = getframe(figureHandle);
+            [indexedFrame, gifColorMap] = rgb2ind(frame2im(capturedFrame), 256);
+
+            if windowIdx == 1
+                imwrite(indexedFrame, gifColorMap, gifFile, 'gif', ...
+                    'LoopCount', Inf, 'DelayTime', windowSeconds / playbackSpeed);
+            else
+                imwrite(indexedFrame, gifColorMap, gifFile, 'gif', ...
+                    'WriteMode', 'append', 'DelayTime', windowSeconds / playbackSpeed);
+            end
+        end
+
         pause(windowSeconds / playbackSpeed);
     end
 
-    keepPlaying = continuousPlayback;
+    keepPlaying = continuousPlayback && ~saveGif;
+end
+
+if saveGif && exist(gifFile, 'file')
+    fprintf('Saved animated GIF to:\n%s\n', gifFile);
 end
 
 %% Helper 1: Validate required EMG arrays
