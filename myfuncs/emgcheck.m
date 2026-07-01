@@ -18,8 +18,8 @@ end
 inputFile = fullfile(selectedPath, selectedFile);
 data = load(inputFile);
 
-validateEMGArray(data, 'EMG_VL', inputFile);
-validateEMGArray(data, 'EMG_VM', inputFile);
+validateEMGArray(data, 'SIG_VL', inputFile);
+validateEMGArray(data, 'SIG_VM', inputFile);
 fs = data.fsamp;
 
 %% Phase 3: Plot VL and VM side by side
@@ -27,10 +27,10 @@ figure('Color', 'w', 'Position', [50 50 1500 850]);
 layout = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 vlAxes = nexttile(layout);
-plotEMGChannels(vlAxes, data.EMG_VL, fs, 'VL');
+plotEMGChannels(vlAxes, data.SIG_VL, fs, 'VL');
 
 vmAxes = nexttile(layout);
-plotEMGChannels(vmAxes, data.EMG_VM, fs, 'VM');
+plotEMGChannels(vmAxes, data.SIG_VM, fs, 'VM');
 
 linkaxes([vlAxes, vmAxes], 'x');
 sgtitle(layout, strrep(selectedFile, '_', '\_'));

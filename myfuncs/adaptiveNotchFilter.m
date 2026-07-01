@@ -19,7 +19,7 @@ function filteredSignal = adaptiveNotchFilter(signal, fsamp, baseFreqRange, numH
         numHarmonics = 9;  % Filter up to the 9th harmonic by default
     end
     if nargin < 5
-        notchWidth = 1;  % 2 Hz notch width by default
+        notchWidth = 2;  % 2 Hz notch width by default
     end
 
     [numChannels, signalLength] = size(signal);

@@ -13,12 +13,17 @@ clc;
 %% USER SETTING: choose whether to save the result MAT file
 saveResults = false; % true = save results beside this script, false = do not save results
 
-%% Select the folder containing participant files
-selectedPath = uigetdir(pwd, 'Select folder containing PRE/POST fatigue MAT files');
+%% Use the project root folder containing participant files
+scriptFolder = fileparts(mfilename('fullpath'));
+selectedPath = fullfile(scriptFolder, '..');
 
-if isequal(selectedPath, 0)
-    disp('No folder selected.');
-    return;
+if ~isfile(fullfile(selectedPath, 'P01_prefatigue.mat'))
+    selectedPath = uigetdir(pwd, 'Select folder containing PRE/POST fatigue MAT files');
+
+    if isequal(selectedPath, 0)
+        disp('No folder selected.');
+        return;
+    end
 end
 
 preFiles = dir(fullfile(selectedPath, 'P*_prefatigue.mat')); %find pre-fatigue files
