@@ -198,7 +198,7 @@ for rowIdx = 1:size(emgArray, 1)
         emg = emg(plateauRange(1):stopSample);
         emg = emg - mean(emg, 'omitnan');
         emg = adaptiveNotchFilter(emg, fs);
-        emg = bandpassignals(emg, fs, 1);
+        emg = bandpassignals(emg, fs);
         preprocessedCells{rowIdx, colIdx} = emg;
 
         nWindows = floor(numel(emg) / windowSamples);
