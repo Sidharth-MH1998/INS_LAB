@@ -4,6 +4,7 @@
 # MATLAB editor autosaves
 *.asv
 *.m~
+*.zip
 
 #unwanted folders
 figures/
