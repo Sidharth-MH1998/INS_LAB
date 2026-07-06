@@ -40,17 +40,20 @@ function plot_emg_channels(SIG, fsamp, muscleName)
     % Prepare labels for the y-axis channel names.
     labels = cell(numel(SIG) - 1, 1);
 
-    % Loop through all rows of the electrode grid.
-    for c = 1:size(SIG, 1)
-        % Loop through all columns of the electrode grid.
-        for r = 1:size(SIG, 2)
-            % Skip electrode position {1,1}, because it is invalid.
-            if r == 1 && c == 1
+    %% Channel orientation:
+    % (1,1) invalid, (2,1)=Ch 1, (13,1)=Ch 12,
+    % (1,2)=Ch 13, (13,2)=Ch 25, ..., (13,5)=Ch 64.
+
+
+    for rowIdx = 1:size(SIG, 1)
+        for colIdx = 1:size(SIG, 2)
+            % Skip electrode position {1,1}
+            if rowIdx == 1 && colIdx == 1
                 continue;
             end
 
             % Get the signal from this electrode position.
-            x = SIG{c, r};
+            x = SIG{rowIdx, colIdx};
 
             % Skip empty channels.
             if isempty(x)
@@ -59,8 +62,10 @@ function plot_emg_channels(SIG, fsamp, muscleName)
 
             channelNumber = channelNumber + 1;
 
-            % Store the electrode row and column as the y-axis label.
-            labels{channelNumber} = sprintf('%d,%d', c, r);
+            % Store channel number and electrode grid position.
+            electrodeChannel = gridPositionToChannelNumber(rowIdx, colIdx);
+            labels{channelNumber} = sprintf('Ch %d (%d,%d)', ...
+                electrodeChannel, rowIdx, colIdx);
 
             % Convert the signal to a row vector and double format.
             x = double(x(:)');
@@ -70,6 +75,8 @@ function plot_emg_channels(SIG, fsamp, muscleName)
 
             % Plot raw signal and shift it upward by channel number.
             plot(t, x + channelNumber);
+            text(t(end), channelNumber, sprintf(' Ch %d', electrodeChannel), ...
+                'FontSize', 8, 'VerticalAlignment', 'middle');
         end
     end
 
@@ -81,4 +88,8 @@ function plot_emg_channels(SIG, fsamp, muscleName)
     xlabel('Time (s)');
     ylabel([muscleName ' channels']);
     title(muscleName );
+end
+
+function channelNumber = gridPositionToChannelNumber(rowIdx, colIdx)
+    channelNumber = sub2ind([13, 5], rowIdx, colIdx) - 1;
 end
