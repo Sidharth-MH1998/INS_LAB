@@ -125,11 +125,7 @@ function plotOverallComparison(overallSummary)
     muscles = ["VM", "VL"];
     muscleTitles = ["Vastus Medialis", "Vastus Lateralis"];
 
-    figure('Color', 'w', 'Position', [150 150 1200 600]);
-    layout = tiledlayout(1, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
-
     for muscleIdx = 1:numel(muscles)
-        axesHandle = nexttile(layout);
         muscleName = muscles(muscleIdx);
         muscleTitle = muscleTitles(muscleIdx);
         preValues = NaN(numel(participants), 1);
@@ -144,12 +140,13 @@ function plotOverallComparison(overallSummary)
             postValues(participantIdx) = overallSummary.PostOverallRMS(rowIdx);
         end
 
+        figure('Name', muscleTitle, 'Color', 'w', 'Position', [150 150 700 500]);
+        axesHandle = axes;
         bar(axesHandle, categorical(participants), [preValues, postValues]);
         grid(axesHandle, 'on');
         ylabel(axesHandle, 'Overall plateau RMS');
+        ylim(axesHandle, [0 .18]);
         title(axesHandle, muscleTitle);
         legend(axesHandle, {'Pre-fatigue', 'Post-fatigue'}, 'Location', 'best');
     end
-
-    sgtitle(layout, 'EMG Signal strength comparison');
 end

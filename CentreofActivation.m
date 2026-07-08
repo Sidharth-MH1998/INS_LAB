@@ -10,8 +10,14 @@ clc;
 
 %% USER SETTING
 fs = 2048;
-badChannelsVM = 64;         %[12 54]
-badChannelsVL = [19 7 8];   %[8 21]
+badChannelsVM =[17 18 32 33 44 45 46 51 64];        
+badChannelsVL = [19 34 ];   
+
+
+%'Participant', {'P01', 'P02', 'P03'}, ...
+% 'VM', {[4 5 7 26 28 32 34 39 52 54 57 58 59 60 64], [17 18 32 33 44 45 46 51 64], 64}, ...
+% 'VL', {24, [19 34 ], [7 19]});
+
 
 %% Select and load PRE and POST files
 [preFile, prePath] = uigetfile('*prefatigue.mat', 'Select PRE participant MAT file');

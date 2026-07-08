@@ -57,7 +57,6 @@ end
 
 %% Plot mean firing rate summaries
 plotParticipantMeanRate(participantNames, preMeanFiringRate, postMeanFiringRate);
-plotOverallMeanRate(preMeanFiringRate, postMeanFiringRate);
 
 
 %% Calculate instantaneous firing rate for one muscle
@@ -199,11 +198,25 @@ figure('Color', 'w');
 hold on;
 
 colors = lines(numel(participantNames));
+overallMeanRate = [mean(preMeanRate, 'omitnan'), mean(postMeanRate, 'omitnan')];
 
 for participantIdx = 1:numel(participantNames)
     plot([1 2], [preMeanRate(participantIdx) postMeanRate(participantIdx)], ...
         'o-', 'Color', colors(participantIdx, :), ...
         'LineWidth', 2, 'MarkerFaceColor', colors(participantIdx, :));
+end
+
+plot([1 2], overallMeanRate, 'k-o', ...
+    'LineWidth', 3, ...
+    'MarkerFaceColor', 'k', ...
+    'MarkerSize', 2);
+
+for conditionIdx = 1:numel(overallMeanRate)
+    text(conditionIdx, overallMeanRate(conditionIdx), ...
+        sprintf('%.2f Hz', overallMeanRate(conditionIdx)), ...
+        'HorizontalAlignment', 'center', ...
+        'VerticalAlignment', 'bottom', ...
+        'FontWeight', 'bold');
 end
 
 hold off;
@@ -213,24 +226,6 @@ xticks([1 2]);
 xticklabels({'Pre-fatigue', 'Post-fatigue'});
 ylabel('Mean firing rate (Hz)');
 title('Participant mean firing rate');
-legend(cellstr(participantNames), 'Location', 'best', 'Interpreter', 'none');
-end
-
-%% Plot overall mean firing rate
-function plotOverallMeanRate(preMeanRate, postMeanRate)
-overallMeanRate = [mean(preMeanRate, 'omitnan'), mean(postMeanRate, 'omitnan')];
-
-figure('Color', 'w');
-bar(overallMeanRate);
-grid on;
-xticks([1 2]);
-xticklabels({'Pre-fatigue', 'Post-fatigue'});
-ylabel('Mean firing rate (Hz)');
-title('Overall mean firing rate');
-
-for barIdx = 1:numel(overallMeanRate)
-    text(barIdx, overallMeanRate(barIdx), sprintf('%.2f Hz', overallMeanRate(barIdx)), ...
-        'HorizontalAlignment', 'center', ...
-        'VerticalAlignment', 'bottom');
-end
+legend([cellstr(participantNames); {'Overall mean'}], ...
+    'Location', 'best', 'Interpreter', 'none');
 end
