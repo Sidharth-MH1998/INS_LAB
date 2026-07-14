@@ -2,6 +2,7 @@
 % Select one PRE and one POST MAT file for the same participant.
 % Each file must contain EMG_VL and EMG_VM as 13 x 5 cell arrays.
 % The heat maps are calculated only from plateau_start to plateau_stop.
+%thye badchannels have to be manaully emntered in the user settings.
 
 %% Prepare the MATLAB session
 clearvars;
@@ -44,20 +45,20 @@ preFs = fs;
 postFs = fs;
 
 %choose only plateu
-prePlateauRange = round([preData.plateau_start, preData.plateau_stop]);
-postPlateauRange = round([postData.plateau_start, postData.plateau_stop]);
+prePlateauRange = [preData.plateau_start, preData.plateau_stop];
+postPlateauRange =[postData.plateau_start, postData.plateau_stop];
 
 %% Preprocess EMG and calculate average plateau RMS map
 
-plateauRMS_VL_PRE = createPlateauRMSMap(preData.EMG_VL, preFs, prePlateauRange, badChannelsVL);
-plateauRMS_VL_POST = createPlateauRMSMap(postData.EMG_VL, postFs, postPlateauRange, badChannelsVL);
-plateauRMS_VM_PRE = createPlateauRMSMap(preData.EMG_VM, preFs, prePlateauRange, badChannelsVM);
-plateauRMS_VM_POST = createPlateauRMSMap(postData.EMG_VM, postFs, postPlateauRange, badChannelsVM);
+plateauRMS_VL_PRE = plateauRMS(preData.EMG_VL, preFs, prePlateauRange, badChannelsVL);
+plateauRMS_VL_POST = plateauRMS(postData.EMG_VL, postFs, postPlateauRange, badChannelsVL);
+plateauRMS_VM_PRE = plateauRMS(preData.EMG_VM, preFs, prePlateauRange, badChannelsVM);
+plateauRMS_VM_POST = plateauRMS(postData.EMG_VM, postFs, postPlateauRange, badChannelsVM);
 
-[maxRow_VL_PRE, maxCol_VL_PRE, maxValue_VL_PRE] = findMaxActivation(plateauRMS_VL_PRE);
-[maxRow_VL_POST, maxCol_VL_POST, maxValue_VL_POST] = findMaxActivation(plateauRMS_VL_POST);
-[maxRow_VM_PRE, maxCol_VM_PRE, maxValue_VM_PRE] = findMaxActivation(plateauRMS_VM_PRE);
-[maxRow_VM_POST, maxCol_VM_POST, maxValue_VM_POST] = findMaxActivation(plateauRMS_VM_POST);
+[maxRow_VL_PRE, maxCol_VL_PRE, maxValue_VL_PRE] = findMaxAct(plateauRMS_VL_PRE);
+[maxRow_VL_POST, maxCol_VL_POST, maxValue_VL_POST] = findMaxAct(plateauRMS_VL_POST);
+[maxRow_VM_PRE, maxCol_VM_PRE, maxValue_VM_PRE] = findMaxAct(plateauRMS_VM_PRE);
+[maxRow_VM_POST, maxCol_VM_POST, maxValue_VM_POST] = findMaxAct(plateauRMS_VM_POST);
 
 colorLimit = max( ...
     [plateauRMS_VL_PRE(:); plateauRMS_VL_POST(:); ...
@@ -103,7 +104,7 @@ function gridPositions = channelNumbersToGrid(channelNumbers)
 end
 
 %% Create an average plateau RMS map
-function plateauRmsMap = createPlateauRMSMap(emgArray, fs, plateauRange, badChannels)
+function plateauRmsMap = plateauRMS(emgArray, fs, plateauRange, badChannels)
     badGridPositions = channelNumbersToGrid(badChannels);
     plateauRmsMap = NaN(size(emgArray));
 
@@ -133,7 +134,7 @@ function plateauRmsMap = createPlateauRMSMap(emgArray, fs, plateauRange, badChan
 end
 
 %% Find electrode with maximum plateau activation
-function [maxRow, maxColumn, maxValue] = findMaxActivation(activityMap)
+function [maxRow, maxColumn, maxValue] = findMaxAct(activityMap)
     [maxValue, maxIndex] = max(activityMap(:), [], 'omitnan');
     [maxRow, maxColumn] = ind2sub(size(activityMap), maxIndex);
 end

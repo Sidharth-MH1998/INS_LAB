@@ -1,5 +1,5 @@
 %% PRE/POST plateau RMS analysis for VM and VL
-% Finds all *_prefatigue.mat and *_postfatigue.mat files in this folder.
+% Finds all prefatigue.mat and postfatigue.mat files in this folder.
 % For each participant, RMS is calculated over the plateau.
 
 
@@ -10,7 +10,7 @@ clc;
 
 %% User settings
 fs = 2048;
-badChannelConfig = struct( ...
+badchan = struct( ...
     'Participant', {'P01', 'P02', 'P03'}, ...
     'VM', {[4 5 7 26 28 32 34 39 52 54 57 58 59 60 64], [17 18 32 33 44 45 46 51 64], 64}, ...
     'VL', {24, [19 34 ], [7 19]});
@@ -22,7 +22,7 @@ selectedPath = scriptFolder;
 preFiles = dir(fullfile(selectedPath, '*prefatigue.mat')); % all pre-fatigue files
 nParticipants = numel(preFiles);
 
-overallSummary = table();
+dataSummary = table();
 
 for participantIdx = 1:nParticipants
     preFileName = preFiles(participantIdx).name;
@@ -37,34 +37,34 @@ for participantIdx = 1:nParticipants
     postData = load(postFile);
     
     %find bad channels from struct
-    [badChannelsVM, badChannelsVL] = badChannelsForParticipant(participant, badChannelConfig);
+    [badchanVM, badchanVL] = participantBadchan(participant, badchan);
     
     %trim only platue
-    prePlateauRange = round([preData.plateau_start, preData.plateau_stop]);
-    postPlateauRange = round([postData.plateau_start, postData.plateau_stop]);
+    prePlateauRange = [preData.plateau_start, preData.plateau_stop];
+    postPlateauRange =[postData.plateau_start, postData.plateau_stop];
 
-    preVM = calculatePlateauRMSMap(preData.EMG_VM, fs, prePlateauRange, badChannelsVM);
-    postVM = calculatePlateauRMSMap(postData.EMG_VM, fs, postPlateauRange, badChannelsVM);
-    preVL = calculatePlateauRMSMap(preData.EMG_VL, fs, prePlateauRange, badChannelsVL);
-    postVL = calculatePlateauRMSMap(postData.EMG_VL, fs, postPlateauRange, badChannelsVL);
+    preVM = calcPlateauRMS(preData.EMG_VM, fs, prePlateauRange, badchanVM);
+    postVM = calcPlateauRMS(postData.EMG_VM, fs, postPlateauRange, badchanVM);
+    preVL = calcPlateauRMS(preData.EMG_VL, fs, prePlateauRange, badchanVL);
+    postVL = calcPlateauRMS(postData.EMG_VL, fs, postPlateauRange, badchanVL);
 
-    overallSummary = [overallSummary; ...
+    dataSummary = [dataSummary; ...
         createOverallRow(participant, "VM", preVM, postVM); ...
         createOverallRow(participant, "VL", preVL, postVL)]; %#ok<AGROW>
 end
 
-disp(overallSummary);
+disp(dataSummary);
 
-plotOverallComparison(overallSummary);
+plotOverallComparison(dataSummary);
 
 
 %% Get bad channels for one participant
-function [badChannelsVM, badChannelsVL] = badChannelsForParticipant( participant, badChannelConfig)
-    configParticipants = string({badChannelConfig.Participant});
+function [badchanVM, badchanVL] = participantBadchan( participant, badchan)
+    configParticipants = string({badchan.Participant});
     configIdx = find(configParticipants == participant, 1);
 
-    badChannelsVM = badChannelConfig(configIdx).VM;
-    badChannelsVL = badChannelConfig(configIdx).VL;
+    badchanVM = badchan(configIdx).VM;
+    badchanVL = badchan(configIdx).VL;
 end
 
 
@@ -76,7 +76,7 @@ function gridPositions = channelNumbersToGrid(channelNumbers)
 end
 
 %% Calculate one RMS value per channel over the plateau
-function rmsMap = calculatePlateauRMSMap(emgArray, fs, plateauRange, badChannels)
+function rmsMap = calcPlateauRMS(emgArray, fs, plateauRange, badChannels)
     %find band badchan grid position
     badGridPositions = channelNumbersToGrid(badChannels);
     %initialise
@@ -101,7 +101,7 @@ function rmsMap = calculatePlateauRMSMap(emgArray, fs, plateauRange, badChannels
             emg = adaptiveNotchFilter(emg, fs); %notch filter
             emg = bandpassignals(emg, fs); %BPF
 
-            rmsMap(rowIdx, colIdx) = sqrt(mean(emg.^2, 'omitnan'));
+            rmsMap(rowIdx, colIdx) = sqrt(mean(emg.^2, 'omitnan')); %RMS 
         end
     end
 end
@@ -120,8 +120,8 @@ function row = createOverallRow(participant, muscleName, preRmsMap, postRmsMap)
 end
 
 %% Plot overall VM and VL PRE/POST RMS comparison for all participants
-function plotOverallComparison(overallSummary)
-    participants = unique(overallSummary.Participant, 'stable');
+function plotOverallComparison(dataSummary)
+    participants = unique(dataSummary.Participant, 'stable');
     muscles = ["VM", "VL"];
     muscleTitles = ["Vastus Medialis", "Vastus Lateralis"];
 
@@ -132,12 +132,12 @@ function plotOverallComparison(overallSummary)
         postValues = NaN(numel(participants), 1);
 
         for participantIdx = 1:numel(participants)
-            rowMask = overallSummary.Participant == participants(participantIdx) & ...
-                overallSummary.Muscle == muscleName;
+            rowMask = dataSummary.Participant == participants(participantIdx) & ...
+                dataSummary.Muscle == muscleName;
             rowIdx = find(rowMask, 1);
 
-            preValues(participantIdx) = overallSummary.PreOverallRMS(rowIdx);
-            postValues(participantIdx) = overallSummary.PostOverallRMS(rowIdx);
+            preValues(participantIdx) = dataSummary.PreOverallRMS(rowIdx);
+            postValues(participantIdx) = dataSummary.PostOverallRMS(rowIdx);
         end
 
         figure('Name', muscleTitle, 'Color', 'w', 'Position', [150 150 700 500]);

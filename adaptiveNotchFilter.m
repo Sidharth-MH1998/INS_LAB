@@ -7,7 +7,8 @@ function filteredSignal = adaptiveNotchFilter(signal, fsamp, baseFreqRange, numH
     %   fsamp: Sampling frequency in Hz
     %   baseFreqRange: Range to search for the base frequency [minFreq, maxFreq]
     %   numHarmonics: Number of harmonics to filter (including the base frequency)
-    %   notchWidth: Width of the notch filter in Hz
+    %   notchWidth: Width of the notch filter in Hz ( Small width → removes
+    %   a narrow region ,Large width → removes a broader region)
     %
     % Output:
     %   filteredSignal: Filtered signal
@@ -31,16 +32,16 @@ function filteredSignal = adaptiveNotchFilter(signal, fsamp, baseFreqRange, numH
         freqAxis = (0:signalLength-1) * fsamp / signalLength;
         
         % Find the base frequency
-        baseFreqRange_idx = find(freqAxis >= baseFreqRange(1) & freqAxis <= baseFreqRange(2));
-        [~, maxIdx] = max(abs(signalFFT(baseFreqRange_idx)));
+        baseFreqRange_idx = find(freqAxis >= baseFreqRange(1) & freqAxis <= baseFreqRange(2)); %find the range
+        [~, maxIdx] = max(abs(signalFFT(baseFreqRange_idx))); %find highest interference freq
         baseFreq = freqAxis(baseFreqRange_idx(maxIdx));
         
         % Apply notch filters to the base frequency and its harmonics
         for harmonic = 1:numHarmonics
             notchFreq = harmonic * baseFreq;
              
-            [b, a] = designNotchFilter(notchFreq, notchWidth, fsamp);
-            signal(channel, :) = filtfilt(b, a, signal(channel, :));
+            [b, a] = designNotchFilter(notchFreq, notchWidth, fsamp); %IIR notch to remove every harmonics
+            signal(channel, :) = filtfilt(b, a, signal(channel, :)); %remove phase delay.
         end
         
         filteredSignal(channel, :) = signal(channel, :);
@@ -58,3 +59,4 @@ function [b, a] = designNotchFilter(notchFreq, notchWidth, fsamp)
     a = [1 -2*r*cos(wo) r^2];
 
 end
+

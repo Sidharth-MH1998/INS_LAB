@@ -31,8 +31,8 @@ for fileIdx = 1:nParticipants % loops through participants
     splitSample =data.split_sample;
     forceFiltered = lowpassForce(force, fs); % Remove high-frequency force noise
 
-    vmThresholds = calculateThresholds(data.MUPulses_VM, forceFiltered, splitSample);
-    vlThresholds = calculateThresholds(data.MUPulses_VL, forceFiltered, splitSample);
+    vmThresholds = calcThreshold(data.MUPulses_VM, forceFiltered, splitSample);
+    vlThresholds = calcThreshold(data.MUPulses_VL, forceFiltered, splitSample);
     combinedThresholds = [vmThresholds; vlThresholds];
 
     [~, participantName] = fileparts(selectedFiles(fileIdx).name);
@@ -153,7 +153,7 @@ function forceFiltered = lowpassForce(force, fs)
 end
 
 %% Calculate PRE and POST thresholds for one muscle
-function thresholds = calculateThresholds(MUPulses, forceFiltered, splitSample)
+function thresholds = calcThreshold(MUPulses, forceFiltered, splitSample)
     nMUs = numel(MUPulses); % Number of motor units
     % Initialize empty PRE and POST thresholds
     thresholds = NaN(nMUs, 2);
@@ -177,7 +177,7 @@ function thresholds = calculateThresholds(MUPulses, forceFiltered, splitSample)
     end
 end
 
-function value = firstOrNaN(values)
+function value = firstOrNaN(values) %find first spike. NaN if not available in post fatige.
     if isempty(values)
         value = NaN;
     else

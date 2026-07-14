@@ -41,15 +41,14 @@ for fileIdx = 1:numel(dataFiles)
     IFR.force = data.force(:);
 
     % Calculate instantaneous firing rate separately for VM and VL.
-    IFR.VM = calculateMuscleRates(data.MUPulses_VM, fsamp, splitSample);
-    IFR.VL = calculateMuscleRates(data.MUPulses_VL, fsamp, splitSample);
+    IFR.VM = muscleIFR(data.MUPulses_VM, fsamp, splitSample);
+    IFR.VL = muscleIFR(data.MUPulses_VL, fsamp, splitSample);
 
     [~, baseName] = fileparts(inputFile);
     participantNames(fileIdx) = erase(baseName, '_combined');
 
     % Mean firing rate across all VM and VL motor units for this participant.
-    [preMeanFiringRate(fileIdx), postMeanFiringRate(fileIdx)] = ...
-        calculateParticipantMeanRate(IFR);
+    [preMeanFiringRate(fileIdx), postMeanFiringRate(fileIdx)] = calculateParticipantMeanFiringRate(IFR);
 
     % Make the IFR plot for this participant.
     plotRates(IFR, baseName);
@@ -60,7 +59,7 @@ plotParticipantMeanRate(participantNames, preMeanFiringRate, postMeanFiringRate)
 
 
 %% Calculate instantaneous firing rate for one muscle
-function muscleRates = calculateMuscleRates(MUPulses, fsamp, splitSample)
+function muscleRates = muscleIFR(MUPulses, fsamp, splitSample)
 nMUs = numel(MUPulses);
 %create a struct for storing data
 muscleRates = repmat(struct( ...
@@ -106,7 +105,7 @@ end
 end
 
 %% Calculate participant mean firing rate
-function [preMeanRate, postMeanRate] = calculateParticipantMeanRate(IFR)
+function [preMeanRate, postMeanRate] = calculateParticipantMeanFiringRate(IFR)
 allMotorUnits = [IFR.VM; IFR.VL];
 
 %empty cells to store values
@@ -148,8 +147,7 @@ for muscleIdx = 1:numel(muscleNames)
     % Left axis: instantaneous firing rate for each motor unit.
     yyaxis(ax, 'left');
     for muIdx = 1:numel(rates)
-        plot(ax, rates(muIdx).preTimeSeconds, rates(muIdx).preRateHz, '.-', ...
-            'Color', colors(muIdx, :));
+        plot(ax, rates(muIdx).preTimeSeconds, rates(muIdx).preRateHz, '.-','Color', colors(muIdx, :));
     end
     ylabel(ax, 'Instantaneous firing rate (Hz)');
     ylim([0 20]);
@@ -171,8 +169,7 @@ for muscleIdx = 1:numel(muscleNames)
     % Left axis: post-fatigue instantaneous firing rate.
     yyaxis(ax, 'left');
     for muIdx = 1:numel(rates)
-        plot(ax, rates(muIdx).postTimeSeconds, rates(muIdx).postRateHz, '.-', ...
-            'Color', colors(muIdx, :));
+        plot(ax, rates(muIdx).postTimeSeconds, rates(muIdx).postRateHz, '.-', 'Color', colors(muIdx, :));
     end
     ylabel(ax, 'Instantaneous firing rate (Hz)');
     ylim([0 20]);
@@ -201,22 +198,13 @@ colors = lines(numel(participantNames));
 overallMeanRate = [mean(preMeanRate, 'omitnan'), mean(postMeanRate, 'omitnan')];
 
 for participantIdx = 1:numel(participantNames)
-    plot([1 2], [preMeanRate(participantIdx) postMeanRate(participantIdx)], ...
-        'o-', 'Color', colors(participantIdx, :), ...
-        'LineWidth', 2, 'MarkerFaceColor', colors(participantIdx, :));
+    plot([1 2], [preMeanRate(participantIdx) postMeanRate(participantIdx)],'o-', 'Color', colors(participantIdx, :),'LineWidth', 2, 'MarkerFaceColor', colors(participantIdx, :));
 end
 
-plot([1 2], overallMeanRate, 'k-o', ...
-    'LineWidth', 3, ...
-    'MarkerFaceColor', 'k', ...
-    'MarkerSize', 2);
+plot([1 2], overallMeanRate, 'k-o', 'LineWidth', 3, 'MarkerFaceColor', 'k','MarkerSize', 2);
 
 for conditionIdx = 1:numel(overallMeanRate)
-    text(conditionIdx, overallMeanRate(conditionIdx), ...
-        sprintf('%.2f Hz', overallMeanRate(conditionIdx)), ...
-        'HorizontalAlignment', 'center', ...
-        'VerticalAlignment', 'bottom', ...
-        'FontWeight', 'bold');
+    text(conditionIdx, overallMeanRate(conditionIdx), sprintf('%.2f Hz', overallMeanRate(conditionIdx)),'HorizontalAlignment', 'center','VerticalAlignment', 'bottom','FontWeight', 'bold');
 end
 
 hold off;
@@ -226,6 +214,5 @@ xticks([1 2]);
 xticklabels({'Pre-fatigue', 'Post-fatigue'});
 ylabel('Mean firing rate (Hz)');
 title('Participant mean firing rate');
-legend([cellstr(participantNames); {'Overall mean'}], ...
-    'Location', 'best', 'Interpreter', 'none');
+legend([cellstr(participantNames); {'Overall mean'}],'Location', 'best', 'Interpreter', 'none');
 end

@@ -1,9 +1,11 @@
 %% Plot all VL and VM channels from a combined MAT file
+%plot the channels to identify the bad channels and visually inspect the
+%channels .The .MAT file can be selected with the uiget file.
 
-% prepare workspace
+%% prepare workspace
 clear; clc; close all;
 
-% Open a file selection window
+%% Open a file selection window
 [fileName, filePath] = uigetfile('*_combined.mat', 'Select combined MAT file');
 
 if isequal(fileName, 0)
@@ -90,6 +92,6 @@ function plot_emg_channels(SIG, fsamp, muscleName)
     title(muscleName );
 end
 
-function channelNumber = gridPositionToChannelNumber(rowIdx, colIdx)
+function channelNumber = gridPositionToChannelNumber(rowIdx, colIdx) 
     channelNumber = sub2ind([13, 5], rowIdx, colIdx) - 1;
 end

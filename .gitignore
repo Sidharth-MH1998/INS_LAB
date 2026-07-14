@@ -5,6 +5,7 @@
 *.asv
 *.m~
 *.zip
+*.tmp
 
 #unwanted folders
 figures/

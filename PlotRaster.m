@@ -1,6 +1,10 @@
 %% Plot VM and VL motor unit spikes with force overlay
+%choose the .MAT file to plot using the uigetfile.
 
-clear; clc; close all;
+%% prepare matlab workspace
+clear; 
+clc; 
+close all;
 
 %% Load MAT file
 [fileName, filePath] = uigetfile('*.mat', 'Select MAT file');
@@ -36,7 +40,7 @@ for muscleIdx = 1:2
         spikeCounts(mu) = numel(spikes);
     end
 
-    [sortedSpikeCounts, sortIdx] = sort(spikeCounts, 'descend');
+    [sortedSpikeCounts, sortIdx] = sort(spikeCounts, 'descend'); %sorted mUS acc to no of spikes
 
     subplot(2, 1, muscleIdx);
     hold on;
@@ -50,17 +54,18 @@ for muscleIdx = 1:2
         tSpikes = (spikes - 1) / fs;
 
         line([tSpikes'; tSpikes'], ...
-            repmat([row - 0.35; row + 0.35], 1, numel(tSpikes)), ...
-            'Color', colors(mu, :), ...
-            'LineStyle', '-', ...
-            'Marker', 'none');
+            repmat([row - 0.35; row + 0.35], 1, numel(tSpikes)),'Color', colors(mu, :),'LineStyle', '-','Marker', 'none');
     end
 
     ylabel(' motor units');
     ylim([0 nMUs + 1]);
     yticks(1:nMUs);
-    yticklabels(arrayfun(@(row) sprintf('MU %d (%d spikes)', ...
-        sortIdx(row), sortedSpikeCounts(row)), 1:nMUs, 'UniformOutput', false));
+    labels = cell(1, nMUs);
+    for row = 1:nMUs
+        labels{row} = sprintf('MU %d (%d spikes)', ...
+            sortIdx(row), sortedSpikeCounts(row));
+    end
+    yticklabels(labels);
 
     yyaxis right
     plot(tForce, force, 'k', 'LineWidth', 1.5);
@@ -74,4 +79,3 @@ for muscleIdx = 1:2
 end
 
 sgtitle('Raster plot with force ');
-

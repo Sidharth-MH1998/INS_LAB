@@ -96,6 +96,6 @@ plateauStop = data.plateau_stop;
 
 forcePlateau = force(plateauStart:plateauStop);
 cutoffHz = 10;
-[b, a] = butter(5, cutoffHz / (data.fsamp / 2), 'low');
-forceFiltered = filtfilt(b, a, forcePlateau);
+[b, a] = butter(5, cutoffHz / (data.fsamp / 2), 'low');  %butterworth filter
+forceFiltered = filtfilt(b, a, forcePlateau);  %remove phase delay
 end
